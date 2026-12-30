@@ -1,0 +1,203 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Kind hinzufügen",
+        "data": {
+          "child_name": "Name des Kindes",
+          "night_start": "Nacht beginnt um",
+          "night_end": "Nacht endet um",
+          "show_panel": "In der Seitenleiste anzeigen",
+          "birth_date": "Geburtsdatum (optional)",
+          "suggestions": "Nächsten Schlaf empfehlen"
+        },
+        "data_description": {
+          "night_start": "Schlaf, der überwiegend in der Nachtzeit liegt, zählt als Nachtschlaf, alles andere als Tagschlaf.",
+          "birth_date": "Für Richtwerte nach Alter in den ersten Tagen (bis 13 Monate) und für Hinweise zum Mittagsschlaf bei Kleinkindern.",
+          "suggestions": "Lernt aus den letzten 14 Tagen. Grobe Orientierung, kein medizinischer Rat."
+        }
+      }
+    },
+    "error": {
+      "name_missing": "Bitte einen Namen eingeben.",
+      "same_times": "Beginn und Ende der Nacht müssen sich unterscheiden.",
+      "birth_in_future": "Das Geburtsdatum liegt in der Zukunft."
+    },
+    "abort": {
+      "already_configured": "Für ein Kind mit diesem Namen gibt es schon ein Tagebuch."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Schlaftagebuch",
+        "data": {
+          "child_name": "Name des Kindes",
+          "night_start": "Nacht beginnt um",
+          "night_end": "Nacht endet um",
+          "show_panel": "In der Seitenleiste anzeigen",
+          "birth_date": "Geburtsdatum (optional)",
+          "suggestions": "Nächsten Schlaf empfehlen"
+        },
+        "data_description": {
+          "night_start": "Schlaf, der überwiegend in der Nachtzeit liegt, zählt als Nachtschlaf, alles andere als Tagschlaf.",
+          "birth_date": "Für Richtwerte nach Alter in den ersten Tagen (bis 13 Monate) und für Hinweise zum Mittagsschlaf bei Kleinkindern.",
+          "suggestions": "Lernt aus den letzten 14 Tagen. Grobe Orientierung, kein medizinischer Rat."
+        }
+      }
+    },
+    "error": {
+      "name_missing": "Bitte einen Namen eingeben.",
+      "same_times": "Beginn und Ende der Nacht müssen sich unterscheiden.",
+      "birth_in_future": "Das Geburtsdatum liegt in der Zukunft."
+    }
+  },
+  "entity": {
+    "switch": {
+      "sleep": {
+        "name": "Schlaf"
+      },
+      "short_awake": {
+        "name": "Kurz wach"
+      }
+    },
+    "sensor": {
+      "sleep_today": {
+        "name": "Schlaf heute"
+      },
+      "naps_today": {
+        "name": "Tagschlaf heute"
+      },
+      "last_night": {
+        "name": "Letzte Nacht"
+      },
+      "nap_count": {
+        "name": "Schläfchen heute",
+        "unit_of_measurement": "Schläfchen"
+      },
+      "since": {
+        "name": "Schläft oder wach seit"
+      },
+      "next_sleep": {
+        "name": "Nächster Schlaf",
+        "state_attributes": {
+          "kind": {
+            "name": "Art",
+            "state": {
+              "nap": "Tagschlaf",
+              "night": "Nachtschlaf"
+            }
+          },
+          "earliest": {
+            "name": "Frühestens"
+          },
+          "latest": {
+            "name": "Spätestens"
+          },
+          "basis": {
+            "name": "Grundlage",
+            "state": {
+              "learned": "Gelernt",
+              "age": "Richtwert nach Alter"
+            }
+          }
+        }
+      },
+      "evening_sleep": {
+        "name": "Abendschlaf",
+        "state_attributes": {
+          "earliest": {
+            "name": "Frühestens"
+          },
+          "latest": {
+            "name": "Spätestens"
+          },
+          "basis": {
+            "name": "Grundlage",
+            "state": {
+              "learned": "Gelernt",
+              "age": "Richtwert nach Alter"
+            }
+          },
+          "shift": {
+            "name": "Verschiebung gegenüber sonst (Min.)"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "already_running": {
+      "message": "Es läuft bereits ein Schlaf."
+    },
+    "not_running": {
+      "message": "Es läuft gerade kein Schlaf."
+    },
+    "not_found": {
+      "message": "Der Eintrag existiert nicht mehr."
+    },
+    "not_loaded": {
+      "message": "Das Schlaftagebuch ist nicht eingerichtet."
+    },
+    "in_future": {
+      "message": "Die Zeit liegt in der Zukunft."
+    },
+    "end_before_start": {
+      "message": "Das Aufwachen muss nach dem Einschlafen liegen."
+    },
+    "too_long": {
+      "message": "Ein Schlaf kann höchstens 24 Stunden dauern."
+    },
+    "overlap": {
+      "message": "Überschneidet sich mit einem vorhandenen Eintrag ({other})."
+    },
+    "child_missing": {
+      "message": "Bitte angeben, für welches Kind der Schlaf gilt."
+    },
+    "break_without_end": {
+      "message": "Bitte das Ende der Wachphase angeben."
+    },
+    "break_end_before_start": {
+      "message": "Eine Wachphase endet vor ihrem Beginn."
+    },
+    "break_outside": {
+      "message": "Eine Wachphase liegt außerhalb des Schlafs oder überschneidet sich mit einer anderen."
+    }
+  },
+  "selector": {
+    "kind": {
+      "options": {
+        "night": "Nachtschlaf",
+        "nap": "Tagschlaf"
+      }
+    }
+  },
+  "services": {
+    "add_entry": {
+      "name": "Schlaf nachtragen",
+      "description": "Trägt einen vergangenen Schlaf in das Schlaftagebuch ein.",
+      "fields": {
+        "start": {
+          "name": "Eingeschlafen",
+          "description": "Wann das Kind eingeschlafen ist."
+        },
+        "end": {
+          "name": "Aufgewacht",
+          "description": "Wann das Kind aufgewacht ist."
+        },
+        "kind": {
+          "name": "Art",
+          "description": "Ohne Angabe entscheiden die eingestellten Nachtzeiten."
+        },
+        "note": {
+          "name": "Notiz",
+          "description": "Freier Text zum Schlaf."
+        },
+        "child": {
+          "name": "Kind",
+          "description": "Nur nötig, wenn mehrere Kinder eingerichtet sind."
+        }
+      }
+    }
+  }
+}

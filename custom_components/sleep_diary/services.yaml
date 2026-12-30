@@ -1,0 +1,24 @@
+add_entry:
+  fields:
+    child:
+      selector:
+        config_entry:
+          integration: sleep_diary
+    start:
+      required: true
+      selector:
+        datetime:
+    end:
+      required: true
+      selector:
+        datetime:
+    kind:
+      selector:
+        select:
+          translation_key: kind
+          options:
+            - night
+            - nap
+    note:
+      selector:
+        text:

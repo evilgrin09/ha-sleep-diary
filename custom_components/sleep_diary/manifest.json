@@ -1,0 +1,20 @@
+{
+  "domain": "sleep_diary",
+  "name": "Schlaftagebuch",
+  "codeowners": [
+    "@evilgrin09"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "panel_custom",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/evilgrin09/ha-sleep-diary",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/evilgrin09/ha-sleep-diary/issues",
+  "requirements": [],
+  "version": "0.4.0"
+}

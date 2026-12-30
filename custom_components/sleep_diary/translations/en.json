@@ -1,0 +1,203 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a child",
+        "data": {
+          "child_name": "Name of the child",
+          "night_start": "Night starts at",
+          "night_end": "Night ends at",
+          "show_panel": "Show in the sidebar",
+          "birth_date": "Date of birth (optional)",
+          "suggestions": "Suggest the next sleep"
+        },
+        "data_description": {
+          "night_start": "Sleep that is mostly within the night times counts as night sleep, everything else as a nap.",
+          "birth_date": "For guide values by age during the first days (up to 13 months) and for hints about the nap of toddlers.",
+          "suggestions": "Learns from the last 14 days. Rough guidance, not medical advice."
+        }
+      }
+    },
+    "error": {
+      "name_missing": "Please enter a name.",
+      "same_times": "Start and end of the night must differ.",
+      "birth_in_future": "The date of birth is in the future."
+    },
+    "abort": {
+      "already_configured": "There already is a diary for a child with this name."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Sleep diary",
+        "data": {
+          "child_name": "Name of the child",
+          "night_start": "Night starts at",
+          "night_end": "Night ends at",
+          "show_panel": "Show in the sidebar",
+          "birth_date": "Date of birth (optional)",
+          "suggestions": "Suggest the next sleep"
+        },
+        "data_description": {
+          "night_start": "Sleep that is mostly within the night times counts as night sleep, everything else as a nap.",
+          "birth_date": "For guide values by age during the first days (up to 13 months) and for hints about the nap of toddlers.",
+          "suggestions": "Learns from the last 14 days. Rough guidance, not medical advice."
+        }
+      }
+    },
+    "error": {
+      "name_missing": "Please enter a name.",
+      "same_times": "Start and end of the night must differ.",
+      "birth_in_future": "The date of birth is in the future."
+    }
+  },
+  "entity": {
+    "switch": {
+      "sleep": {
+        "name": "Sleep"
+      },
+      "short_awake": {
+        "name": "Shortly awake"
+      }
+    },
+    "sensor": {
+      "sleep_today": {
+        "name": "Sleep today"
+      },
+      "naps_today": {
+        "name": "Naps today"
+      },
+      "last_night": {
+        "name": "Last night"
+      },
+      "nap_count": {
+        "name": "Number of naps today",
+        "unit_of_measurement": "naps"
+      },
+      "since": {
+        "name": "Asleep or awake since"
+      },
+      "next_sleep": {
+        "name": "Next sleep",
+        "state_attributes": {
+          "kind": {
+            "name": "Kind",
+            "state": {
+              "nap": "Nap",
+              "night": "Night sleep"
+            }
+          },
+          "earliest": {
+            "name": "Earliest"
+          },
+          "latest": {
+            "name": "Latest"
+          },
+          "basis": {
+            "name": "Basis",
+            "state": {
+              "learned": "Learned",
+              "age": "Guide by age"
+            }
+          }
+        }
+      },
+      "evening_sleep": {
+        "name": "Evening sleep",
+        "state_attributes": {
+          "earliest": {
+            "name": "Earliest"
+          },
+          "latest": {
+            "name": "Latest"
+          },
+          "basis": {
+            "name": "Basis",
+            "state": {
+              "learned": "Learned",
+              "age": "Guide by age"
+            }
+          },
+          "shift": {
+            "name": "Shift from the usual time (min)"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "already_running": {
+      "message": "A sleep is already running."
+    },
+    "not_running": {
+      "message": "No sleep is running."
+    },
+    "not_found": {
+      "message": "The entry no longer exists."
+    },
+    "not_loaded": {
+      "message": "The sleep diary is not set up."
+    },
+    "in_future": {
+      "message": "The time is in the future."
+    },
+    "end_before_start": {
+      "message": "Waking up must be after falling asleep."
+    },
+    "too_long": {
+      "message": "A sleep can last 24 hours at most."
+    },
+    "overlap": {
+      "message": "Overlaps with an existing entry ({other})."
+    },
+    "child_missing": {
+      "message": "Please specify the child."
+    },
+    "break_without_end": {
+      "message": "Please enter the end of the time awake."
+    },
+    "break_end_before_start": {
+      "message": "A time awake ends before it starts."
+    },
+    "break_outside": {
+      "message": "A time awake is outside of the sleep or overlaps with another one."
+    }
+  },
+  "selector": {
+    "kind": {
+      "options": {
+        "night": "Night sleep",
+        "nap": "Nap"
+      }
+    }
+  },
+  "services": {
+    "add_entry": {
+      "name": "Add a sleep",
+      "description": "Adds a past sleep to the sleep diary.",
+      "fields": {
+        "start": {
+          "name": "Fell asleep",
+          "description": "When the child fell asleep."
+        },
+        "end": {
+          "name": "Woke up",
+          "description": "When the child woke up."
+        },
+        "kind": {
+          "name": "Kind",
+          "description": "If left out, the configured night times decide."
+        },
+        "note": {
+          "name": "Note",
+          "description": "Free text about the sleep."
+        },
+        "child": {
+          "name": "Child",
+          "description": "Only needed if there are several children."
+        }
+      }
+    }
+  }
+}

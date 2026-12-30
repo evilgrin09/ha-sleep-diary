@@ -1,0 +1,46 @@
+{
+  "entity": {
+    "switch": {
+      "sleep": {
+        "default": "mdi:sleep-off",
+        "state": {
+          "on": "mdi:sleep"
+        }
+      },
+      "short_awake": {
+        "default": "mdi:eye-outline",
+        "state": {
+          "on": "mdi:eye"
+        }
+      }
+    },
+    "sensor": {
+      "sleep_today": {
+        "default": "mdi:bed"
+      },
+      "naps_today": {
+        "default": "mdi:weather-sunny"
+      },
+      "last_night": {
+        "default": "mdi:moon-waning-crescent"
+      },
+      "nap_count": {
+        "default": "mdi:counter"
+      },
+      "since": {
+        "default": "mdi:clock-outline"
+      },
+      "next_sleep": {
+        "default": "mdi:bed-clock"
+      },
+      "evening_sleep": {
+        "default": "mdi:weather-night"
+      }
+    }
+  },
+  "services": {
+    "add_entry": {
+      "service": "mdi:playlist-plus"
+    }
+  }
+}
