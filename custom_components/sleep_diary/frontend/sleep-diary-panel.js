@@ -91,7 +91,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .icon { width: 1.25em; height: 1.25em; fill: currentColor; flex: none; }
 .header { position: sticky; top: 0; z-index: 5; background: var(--app-header-background-color, var(--primary));
-  color: var(--app-header-text-color, #fff); padding-top: var(--safe-area-inset-top, 0px); }
+  color: var(--app-header-text-color, #fff); }
 .toolbar { display: flex; align-items: center; height: 56px; padding: 0 4px; }
 .main-title { font-size: 20px; margin-left: 8px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tabs { display: flex; }
@@ -154,6 +154,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
 .hours span { position: absolute; transform: translateX(-50%); }
 .hours span:first-child { transform: none; }
 .hours span:last-child { transform: translateX(-100%); white-space: nowrap; }
+.bar .next { opacity: 0.35; }
+.timeline .next { display: none; }
 .legend { display: flex; gap: 16px; font-size: 13px; color: var(--muted); margin-top: 10px; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
 
@@ -190,7 +192,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
 
 .modal { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, 0.5); display: flex; align-items: flex-end;
   justify-content: center; }
-.sheet { background: var(--bg); width: 100%; max-width: 560px; max-height: 100%; overflow-y: auto;
+.sheet { background: var(--bg); width: 100%; max-width: 560px; max-height: calc(100% - var(--safe-area-inset-top, 0px)); overflow-y: auto;
   border-radius: 18px 18px 0 0; padding: 20px 16px calc(16px + var(--safe-area-inset-bottom, 0px)); }
 @media (min-width: 600px) { .modal { align-items: center; } .sheet { border-radius: 18px; } }
 .sheet h2 { margin: 0 0 4px; font-size: 22px; font-weight: 500; }
@@ -395,14 +397,18 @@ class SleepDiaryPanel extends HTMLElement {
     ]();
   }
 
+  /* From 18:00 of the evening before to midnight; the next night is pale. */
   _bar(day) {
+    const pct = (m) => ((m / 1800) * 100).toFixed(2);
     return `<div class="bar">${day.segments
-      .map((s) => `<i class="${s.kind}" style="left:${(s.from / 14.4).toFixed(2)}%;width:${(Math.max(0, s.to - s.from) / 14.4).toFixed(2)}%"></i>`)
+      .map((s) => `<i class="${s.kind} ${s.next ? "next" : ""}" style="left:${pct(s.from)}%;width:${pct(s.to - s.from)}%"></i>`)
       .join("")}</div>`;
   }
 
   _hours() {
-    return `<div class="hours">${[0, 6, 12, 18, 24].map((h) => `<span style="left:${(h / 24) * 100}%">${h}${h === 24 ? " Uhr" : ""}</span>`).join("")}</div>`;
+    return `<div class="hours">${[18, 0, 6, 12, 18, 24]
+      .map((h, i) => `<span style="left:${i * 20}%">${h}${i === 5 ? " Uhr" : ""}</span>`)
+      .join("")}</div>`;
   }
 
   _legend() {
@@ -489,10 +495,13 @@ class SleepDiaryPanel extends HTMLElement {
           : ""
       }</div>`;
     const wake = night?.wakeups ? `${night.wakeups}× wach, ${dur(night.awake)}` : night ? "durchgeschlafen" : "";
+    // The day begins with the night's sleep, usually in the evening before.
+    const begin = night && this._local(night.start);
+    const from = begin ? `seit ${begin.date < today.date ? "gestern " : ""}${begin.time} Uhr` : "Nacht fehlt noch";
     return `${hero}
       <button class="btn" data-action="add" style="margin-bottom:12px">Schlaf nachtragen</button>
       <div class="tiles">
-        <div class="tile"><div class="label">Schlaf heute</div><div class="value">${dur(today.total)}</div><div class="sub">seit 0 Uhr</div></div>
+        <div class="tile"><div class="label">Schlaf heute</div><div class="value">${dur(today.total)}</div><div class="sub">${from}</div></div>
         <div class="tile"><div class="label">Letzte Nacht</div><div class="value">${night ? dur(night.minutes) : "–"}</div><div class="sub">${
           night && !night.end ? "läuft noch" : wake
         }</div></div>
@@ -501,27 +510,27 @@ class SleepDiaryPanel extends HTMLElement {
       </div>
       <div class="card"><div class="head"><h2>Heute</h2><span class="small muted">${longDay(today.date)}</span></div>
         ${this._bar(today)}${this._hours()}${this._legend()}
-        ${entries.length ? `<ul class="list">${entries.map((e) => this._entry(e)).join("")}</ul>` : `<div class="empty">Heute noch kein Schlaf.</div>`}
+        ${entries.length ? `<ul class="list">${entries.map((e) => this._entry(e)).join("")}</ul>` : `<div class="empty">Seit gestern Abend kein Schlaf erfasst.</div>`}
       </div>`;
   }
 
   _historyView() {
     if (!this._history) return `<div class="empty">Wird geladen …</div>`;
-    const { days, first_day: first } = this._history;
+    const { days, tonight, first_day: first } = this._history;
     const add = `<button class="btn" data-action="add" style="margin-bottom:12px">Schlaf nachtragen</button>`;
     if (!first) return `${add}<div class="empty">Noch keine Einträge.</div>`;
-    const cards = days
+    const cards = [...days, ...(tonight ? [tonight] : [])]
       .filter((d) => d.date >= first)
       .reverse()
       .map(
-        (d) => `<div class="card"><div class="head"><h2>${longDay(d.date)}</h2><span class="muted">${d.total ? dur(d.total) : "kein Eintrag"}</span></div>
+        (d) => `<div class="card"><div class="head"><h2>${longDay(d.date)}${d === tonight ? ' <span class="small muted">ab heute Abend</span>' : ""}</h2><span class="muted">${d.total ? dur(d.total) : "kein Eintrag"}</span></div>
         ${this._bar(d)}${this._hours()}
         ${d.entries.length ? `<ul class="list">${d.entries.map((e) => this._entry(e)).join("")}</ul>` : ""}</div>`
       );
     const more = days[0].date > first ? `<button class="btn" data-action="more">Ältere Tage laden</button>` : "";
     return `${add}${cards.join("")}${more}
       <button class="btn" data-action="exportform" style="margin-top:12px">Als CSV exportieren</button>
-      <p class="small muted">Die Tagessumme zählt von 0 bis 24 Uhr. Schlaf über Mitternacht steht am Tag des Einschlafens und zählt anteilig für beide Tage.</p>`;
+      <p class="small muted">Ein Tag beginnt mit dem Nachtschlaf am Vorabend. Die Tagessumme ist also die Nacht davor plus der Tagschlaf. Blass gezeigter Schlaf zählt zum nächsten Tag.</p>`;
   }
 
   _statsView() {
@@ -535,7 +544,7 @@ class SleepDiaryPanel extends HTMLElement {
       ? `<div class="tiles">${tile("Schlaf", `Ø ${dur(avg.total)}`)}${tile("Nachtschlaf", `Ø ${dur(avg.night)}`)}${tile("Tagschlaf", `Ø ${dur(avg.nap)}`)}${tile(
           "Schläfchen",
           `Ø ${avg.naps.toLocaleString(LOCALE)}`
-        )}</div><p class="small muted">Durchschnitt aus ${avg.days} ${avg.days === 1 ? "vollständigen Tag" : "vollständigen Tagen"} mit Einträgen, ohne heute.</p>`
+        )}</div><p class="small muted">Durchschnitt aus ${avg.days} ${avg.days === 1 ? "vollständigen Tag" : "vollständigen Tagen"} mit erfasster Nacht, ohne heute.</p>`
       : `<div class="card empty">Durchschnittswerte erscheinen, sobald ein vollständiger Tag erfasst ist.</div>`;
     const every = Math.ceil(days.length / 7);
     const labelled = (i) => (days.length - 1 - i) % every === 0;

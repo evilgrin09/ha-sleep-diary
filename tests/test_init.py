@@ -151,7 +151,8 @@ async def test_add_entry_action(hass: HomeAssistant, entry: MockConfigEntry) -> 
     """Add by action, in local time."""
     await add(hass, "2026-12-29 20:00:00", "2026-12-30 06:00:00", note="  Zahn  ")
     assert float(value(hass, "last_night")) == 10
-    assert float(value(hass, "sleep_today")) == 6
+    # The day begins in the evening before
+    assert float(value(hass, "sleep_today")) == 10
     [item] = entry.runtime_data.overview()["entries"]
     assert (item["start"], item["note"], item["manual"]) == ("2026-12-29T19:00:00+00:00", "Zahn", True)
 

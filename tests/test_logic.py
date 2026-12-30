@@ -57,22 +57,33 @@ def test_kind_special_cases() -> None:
     assert kind_of(sleep("2026-12-30T15:00", None), NOW, NIGHT, TZ) == "nap"
 
 
-def test_day_splits_at_midnight() -> None:
-    """Sleep across midnight counts for both days."""
-    sleeps = [sleep("2026-12-28T20:00", "2026-12-29T06:30"), sleep("2026-12-29T12:30", "2026-12-29T14:00")]
-    first = day_summary(sleeps, date(2026, 12, 28), NOW, NIGHT, TZ)
-    second = day_summary(sleeps, date(2026, 12, 29), NOW, NIGHT, TZ)
-    assert (first["night"], first["nap"], first["naps"], first["total"]) == (240, 0, 0, 240)
-    assert (second["night"], second["nap"], second["naps"], second["total"]) == (390, 90, 1, 480)
-    assert [(s["from"], s["to"]) for s in first["segments"]] == [(1200, 1440)]
-    assert [(s["from"], s["to"]) for s in second["segments"]] == [(0, 390), (750, 840)]
+def test_day_begins_in_the_evening_before() -> None:
+    """The night counts for the day on which it ends, also with a part before midnight."""
+    sleeps = [
+        sleep("2026-12-28T19:30", "2026-12-28T23:00"),
+        sleep("2026-12-28T23:30", "2026-12-29T06:30"),
+        sleep("2026-12-29T12:30", "2026-12-29T14:00"),
+        sleep("2026-12-29T19:30", "2026-12-30T06:00"),
+    ]
+    before = day_summary(sleeps, date(2026, 12, 28), NOW, NIGHT, TZ)
+    day = day_summary(sleeps, date(2026, 12, 29), NOW, NIGHT, TZ)
+    assert (before["total"], [s["next"] for s in before["segments"]]) == (0, [True, True])
+    assert (day["night"], day["nap"], day["naps"], day["total"]) == (630, 90, 1, 720)
+    # Minutes after 18:00 of the evening before; the evening of the same day is marked
+    assert [(s["from"], s["to"], s["next"]) for s in day["segments"]] == [
+        (90, 300, False),
+        (330, 750, False),
+        (1110, 1200, False),
+        (1530, 1800, True),
+    ]
 
 
-def test_day_end_at_midnight() -> None:
-    """A sleep that ends at midnight does not touch the next day."""
-    sleeps = [sleep("2026-12-28T20:00", "2026-12-29T00:00")]
-    assert day_summary(sleeps, date(2026, 12, 28), NOW, NIGHT, TZ)["night"] == 240
-    assert day_summary(sleeps, date(2026, 12, 29), NOW, NIGHT, TZ)["segments"] == []
+def test_night_after_midnight_and_before_the_bar() -> None:
+    """Falling asleep after midnight is the same day; a night before 18:00 is cut only on the bar."""
+    late = day_summary([sleep("2026-12-29T00:20", "2026-12-29T07:20")], date(2026, 12, 29), NOW, NIGHT, TZ)
+    assert (late["night"], late["segments"][0]["from"]) == (420, 380)
+    early = day_summary([sleep("2026-12-28T17:30", "2026-12-29T05:30")], date(2026, 12, 29), NOW, NIGHT, TZ)
+    assert (early["night"], early["segments"][0]["from"]) == (720, 0)
 
 
 @pytest.mark.parametrize(("day", "minutes"), [("2026-03-29", 9 * 60), ("2026-10-25", 11 * 60)])

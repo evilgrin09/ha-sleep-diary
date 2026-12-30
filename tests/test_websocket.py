@@ -254,3 +254,26 @@ async def test_several_children(
     hass.config_entries.async_update_entry(other, options={**other.options, "show_panel": False})
     await hass.async_block_till_done()
     assert "schlaftagebuch" not in hass.data["frontend_panels"]
+
+
+async def test_night_belongs_to_the_next_day(client: Client, freezer: FrozenDateTimeFactory) -> None:
+    """The evening already belongs to tomorrow, in the history and in the export."""
+    await client("add", start="2026-12-29T19:30:00", end="2026-12-30T06:30:00")
+    await client("add", start="2026-12-30T12:00:00", end="2026-12-30T13:00:00")
+    result = await client("days", count=3)
+    assert [(d["date"], d["total"], len(d["entries"])) for d in result["days"]] == [
+        ("2026-12-28", 0, 0),
+        ("2026-12-29", 0, 0),
+        ("2026-12-30", 720, 2),
+    ]
+    assert (result["first_day"], result["tonight"]) == ("2026-12-30", None)
+    freezer.move_to("2026-12-30T19:00:00+00:00")
+    await client("start")
+    freezer.tick(1800)
+    result = await client("days", count=3)
+    assert result["days"][-1]["total"] == 720
+    assert (result["tonight"]["date"], result["tonight"]["total"]) == ("2026-12-31", 30)
+    assert (await client("days", count=3, skip=1))["tonight"] is None
+    freezer.move_to("2026-12-30T23:30:00+00:00")
+    result = await client("days", count=1)
+    assert (result["days"][0]["date"], result["days"][0]["total"], result["tonight"]) == ("2026-12-31", 270, None)

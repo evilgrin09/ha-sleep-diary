@@ -94,8 +94,8 @@ Beispiel für ein Kind namens Mia:
 | --- | --- |
 | `switch.mia_schlaf` | an = schläft; startet und beendet den Schlaf |
 | `switch.mia_kurz_wach` | an = kurz wach; nur während eines Schlafs verfügbar |
-| `sensor.mia_schlaf_heute` | Schlaf seit 0 Uhr |
-| `sensor.mia_tagschlaf_heute` | Tagschlaf seit 0 Uhr |
+| `sensor.mia_schlaf_heute` | Nachtschlaf seit dem Vorabend plus Tagschlaf |
+| `sensor.mia_tagschlaf_heute` | Tagschlaf ohne die Nacht |
 | `sensor.mia_letzte_nacht` | Schlaf der Nacht, die heute endet |
 | `sensor.mia_schlafchen_heute` | Anzahl der Schläfchen |
 | `sensor.mia_nachster_schlaf` | empfohlener Zeitpunkt; Attribute `kind`, `earliest`, `latest`, `basis` |
@@ -180,7 +180,8 @@ Auswahl „Kind“.
 
 ## Gut zu wissen
 
-- Die Tagessumme zählt von 0 bis 24 Uhr. Schlaf über Mitternacht zählt anteilig für beide Tage.
+- Ein Tag beginnt mit dem Nachtschlaf am Vorabend: Die Tagessumme ist die Nacht davor plus der Tagschlaf. Schläft das
+  Kind abends wieder ein, zählt das schon für den nächsten Tag. „Schlaf heute“ wechselt um Mitternacht auf den neuen Tag.
 - Zeiten werden auf die Minute gespeichert. Wer in derselben Minute startet und stoppt, erzeugt keinen Eintrag.
 - „Ist aufgestanden“ während einer Wachphase beendet den Schlaf rückwirkend zu dem Zeitpunkt, an dem das Kind
   aufgewacht ist.

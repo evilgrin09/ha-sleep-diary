@@ -268,7 +268,6 @@ class SleepDiary:
         recent = self._between(today - logic.DAY, today, now)
         running = self.running
         since = running.start if running else self.sleeps[-1].end if self.sleeps else None
-        midnight = logic.local_midnight(today, tz)
         return {
             "id": self.entry_id,
             "child": self.child,
@@ -281,31 +280,37 @@ class SleepDiary:
             if self.suggestions and (until := suggest.nap_until(self.sleeps, now, self.night, tz, self.birth))
             else None,
             "last_night": logic.night_summary(recent, today, now, self.night, tz),
-            "entries": [self._public(s, now) for s in reversed(recent) if (s.end or now) > midnight or not s.end],
+            "entries": [self._public(s, now) for s in reversed(recent) if self._day_of(s, now) >= today or not s.end],
         }
 
+    def _day_of(self, sleep: Sleep, now: datetime) -> date:
+        return logic.day_of(sleep, now, self.night, dt_util.get_default_time_zone())
+
     def entries(self, first: date, last: date) -> list[dict[str, Any]]:
-        """Entries that began on the local days first to last, latest first."""
-        now, tz = dt_util.utcnow(), dt_util.get_default_time_zone()
-        return [self._public(s, now) for s in reversed(self.sleeps) if first <= s.start.astimezone(tz).date() <= last]
+        """Entries that count for the days first to last, latest first."""
+        now = dt_util.utcnow()
+        return [self._public(s, now) for s in reversed(self.sleeps) if first <= self._day_of(s, now) <= last]
 
     def days(self, first: date, last: date) -> dict[str, Any]:
-        """Figures and entries per day; an entry is listed on the day it began."""
+        """Figures and entries per day; a night belongs to the day on which it ends."""
         now, tz = dt_util.utcnow(), dt_util.get_default_time_zone()
-        sleeps = self._between(first, last, now)
-        result = []
-        day = first
-        while day <= last:
-            result.append(
-                {
-                    **logic.day_summary(sleeps, day, now, self.night, tz),
-                    "entries": [self._public(s, now) for s in reversed(sleeps) if s.start.astimezone(tz).date() == day],
-                }
-            )
-            day += logic.DAY
-        first_day = self.sleeps[0].start.astimezone(tz).date() if self.sleeps else None
+        today = dt_util.now().date()
+        sleeps = self._between(first - logic.DAY, last + logic.DAY, now)
+
+        def figures(day: date) -> dict[str, Any]:
+            return {
+                **logic.day_summary(sleeps, day, now, self.night, tz),
+                "entries": [self._public(s, now) for s in reversed(sleeps) if self._day_of(s, now) == day],
+            }
+
+        result = [figures(first + timedelta(days=i)) for i in range((last - first).days + 1)]
+        # This evening the night of tomorrow has already begun.
+        tonight = figures(today + logic.DAY) if last == today else None
         return {
             "days": result,
-            "first_day": first_day.isoformat() if first_day else None,
-            "averages": logic.averages(result, first_day, dt_util.now().date()),
+            "tonight": tonight if tonight and tonight["entries"] else None,
+            "first_day": self._day_of(self.sleeps[0], now).isoformat() if self.sleeps else None,
+            "averages": logic.averages(
+                result, self.sleeps[0].start.astimezone(tz).date() if self.sleeps else None, today
+            ),
         }

@@ -1,7 +1,7 @@
 """Calculations of the sleep diary, independent of Home Assistant's runtime.
 
 All times are stored in UTC with minute precision. Days, night times and positions on the
-24 hour bar are calculated in the time zone of the Home Assistant installation.
+bar of a day are calculated in the time zone of the Home Assistant installation.
 """
 
 from __future__ import annotations
@@ -15,6 +15,8 @@ from typing import Any
 from .const import KIND_NAP, KIND_NIGHT
 
 DAY = timedelta(days=1)
+# The bar of a day: from 18:00 of the evening before to midnight
+BAR_MINUTES = 30 * 60
 
 
 @dataclass(slots=True)
@@ -135,32 +137,39 @@ def kind_of(sleep: Sleep, now: datetime, night: NightTimes, tz: tzinfo) -> str:
     return KIND_NIGHT if within * 2 >= end - sleep.start else KIND_NAP
 
 
+def day_of(sleep: Sleep, now: datetime, night: NightTimes, tz: tzinfo) -> date:
+    """The day a sleep counts for: a night for the day on which it ends, a nap for the day it begins."""
+    start = sleep.start.astimezone(tz)
+    evening = start.hour >= 12 and kind_of(sleep, now, night, tz) == KIND_NIGHT
+    return start.date() + DAY if evening else start.date()
+
+
 def day_summary(sleeps: Iterable[Sleep], day: date, now: datetime, night: NightTimes, tz: tzinfo) -> dict[str, Any]:
-    """Figures of one calendar day; sleep across midnight is split between both days."""
-    lower, upper = local_midnight(day, tz), local_midnight(day + DAY, tz)
+    """Figures of one day: the night before and the naps.
+
+    The bar begins at 18:00 of the evening before and ends at midnight, 30 hours later. The coming
+    night is on it as well, but marked, because it counts for the next day.
+    """
     result: dict[str, Any] = {"date": day.isoformat(), KIND_NIGHT: 0, KIND_NAP: 0, "naps": 0, "segments": []}
+
+    def position(value: datetime) -> int:
+        """Minutes after the beginning of the bar, by the clock on the wall."""
+        local = value.astimezone(tz)
+        return ((local.date() - day).days * 24 + 6 + local.hour) * 60 + local.minute
+
     for sleep in sleeps:
-        end = sleep.end or now
-        if sleep.start >= upper or end < lower or (end == lower and sleep.start < lower):
+        counts_for = day_of(sleep, now, night, tz)
+        if counts_for not in (day, day + DAY):
             continue
         kind = kind_of(sleep, now, night, tz)
-        if kind == KIND_NAP and sleep.start >= lower:
-            result["naps"] += 1
+        if counts_for == day:
+            result[kind] += minutes(sleep.asleep(now))
+            result["naps"] += kind == KIND_NAP
         # Breaks are gaps. A sleep that has just begun has no duration yet, but is shown.
-        for piece_start, piece_end in sleep.pieces(now) or [(sleep.start, end)]:
-            start, end = max(piece_start, lower), min(piece_end, upper)
-            if end < start or (end == start and piece_end > piece_start):
-                continue
-            result[kind] += minutes(end - start)
-            # Positions follow the clock on the wall.
-            first, last = start.astimezone(tz), end.astimezone(tz)
-            result["segments"].append(
-                {
-                    "from": first.hour * 60 + first.minute,
-                    "to": 1440 if end == upper else last.hour * 60 + last.minute,
-                    "kind": kind,
-                }
-            )
+        for start, end in sleep.pieces(now) or [(sleep.start, sleep.end or now)]:
+            first, last = max(position(start), 0), min(position(end), BAR_MINUTES)
+            if first < BAR_MINUTES and last >= first:
+                result["segments"].append({"from": first, "to": last, "kind": kind, "next": counts_for != day})
     result["total"] = result[KIND_NIGHT] + result[KIND_NAP]
     return result
 
@@ -187,8 +196,8 @@ def night_summary(
 
 
 def averages(days: list[dict[str, Any]], first_day: date | None, today: date) -> dict[str, Any]:
-    """Averages per day over complete days with entries (not today, not the day the diary began)."""
-    complete = [d for d in days if d["total"] and first_day and first_day < date.fromisoformat(d["date"]) < today]
+    """Averages per day over days with a night (not today, not the day the diary began)."""
+    complete = [d for d in days if d[KIND_NIGHT] and first_day and first_day < date.fromisoformat(d["date"]) < today]
     count = len(complete)
     if not count:
         return {"days": 0}
