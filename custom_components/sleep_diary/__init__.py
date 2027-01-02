@@ -15,7 +15,7 @@ from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.typing import ConfigType
 import voluptuous as vol
 
-from . import websocket
+from . import reminders, websocket
 from .const import (
     CONF_CHILD,
     CONF_CHILD_NAME,
@@ -58,6 +58,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.data[DATA_PANEL] = {"shown": False, "url": f"{STATIC_URL}/{PANEL_FILE}?v={digest}"}
 
     websocket.async_register(hass)
+    reminders.async_listen(hass)
     await hass.http.async_register_static_paths([StaticPathConfig(STATIC_URL, str(FRONTEND_DIR), False)])
     hass.http.register_view(ExportView())
 
@@ -109,6 +110,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SleepDiaryConfigEntry) -
 
     async def every_minute(now: datetime) -> None:
         """Durations grow, suggestions depend on the time and a new day starts at midnight."""
+        await diary.async_check_messages()
         diary.async_notify()
 
     entry.async_on_unload(async_track_time_change(hass, every_minute, second=0))

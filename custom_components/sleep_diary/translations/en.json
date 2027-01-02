@@ -9,12 +9,20 @@
           "night_end": "Night ends at",
           "show_panel": "Show in the sidebar",
           "birth_date": "Date of birth (optional)",
-          "suggestions": "Suggest the next sleep"
+          "suggestions": "Suggest the next sleep",
+          "notify_targets": "Messages to",
+          "nap_alarm": "Alarm for every nap after",
+          "nap_limit": "Ask about a nap after",
+          "night_limit": "Ask about a night after"
         },
         "data_description": {
           "night_start": "Sleep that is mostly within the night times counts as night sleep, everything else as a nap.",
           "birth_date": "For guide values by age during the first days (up to 13 months) and for hints about the nap of toddlers.",
-          "suggestions": "Learns from the last 14 days. Rough guidance, not medical advice."
+          "suggestions": "Learns from the last 14 days. Rough guidance, not medical advice.",
+          "notify_targets": "Phones for the alarm and for the question whether a stop was forgotten. Without a selection there are no messages.",
+          "nap_alarm": "0 = only if the alarm is set in the sleep diary.",
+          "nap_limit": "0 = never. At most three times, one hour apart.",
+          "night_limit": "0 = never. Counted from falling asleep."
         }
       }
     },
@@ -37,12 +45,20 @@
           "night_end": "Night ends at",
           "show_panel": "Show in the sidebar",
           "birth_date": "Date of birth (optional)",
-          "suggestions": "Suggest the next sleep"
+          "suggestions": "Suggest the next sleep",
+          "notify_targets": "Messages to",
+          "nap_alarm": "Alarm for every nap after",
+          "nap_limit": "Ask about a nap after",
+          "night_limit": "Ask about a night after"
         },
         "data_description": {
           "night_start": "Sleep that is mostly within the night times counts as night sleep, everything else as a nap.",
           "birth_date": "For guide values by age during the first days (up to 13 months) and for hints about the nap of toddlers.",
-          "suggestions": "Learns from the last 14 days. Rough guidance, not medical advice."
+          "suggestions": "Learns from the last 14 days. Rough guidance, not medical advice.",
+          "notify_targets": "Phones for the alarm and for the question whether a stop was forgotten. Without a selection there are no messages.",
+          "nap_alarm": "0 = only if the alarm is set in the sleep diary.",
+          "nap_limit": "0 = never. At most three times, one hour apart.",
+          "night_limit": "0 = never. Counted from falling asleep."
         }
       }
     },
@@ -162,6 +178,9 @@
     },
     "break_outside": {
       "message": "A time awake is outside of the sleep or overlaps with another one."
+    },
+    "alarm_in_past": {
+      "message": "This time has already passed."
     }
   },
   "selector": {

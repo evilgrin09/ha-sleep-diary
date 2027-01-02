@@ -44,6 +44,17 @@ class Sleep:
     edited_by: str | None = None
     # Sorted, within the sleep and free of overlaps; only the last one can be open.
     breaks: list[Break] = field(default_factory=list)
+    # Minutes after falling asleep, so it moves along if the start is corrected
+    alarm: int | None = None
+    alarm_done: bool = False
+    # Messages about a forgotten end: how many, and the earliest time of the next one
+    reminders: int = 0
+    remind_at: datetime | None = None
+
+    @property
+    def alarm_at(self) -> datetime:
+        """Time of the alarm, if there is one."""
+        return self.start + timedelta(minutes=self.alarm or 0)
 
     @property
     def open_break(self) -> Break | None:
@@ -77,6 +88,10 @@ class Sleep:
             "ended_by": self.ended_by,
             "edited_by": self.edited_by,
             "breaks": [[b.start.isoformat(), b.end.isoformat() if b.end else None] for b in self.breaks],
+            "alarm": self.alarm,
+            "alarm_done": self.alarm_done,
+            "reminders": self.reminders,
+            "remind_at": self.remind_at.isoformat() if self.remind_at else None,
         }
 
     @classmethod
@@ -91,6 +106,7 @@ class Sleep:
                     Break(datetime.fromisoformat(start), datetime.fromisoformat(end) if end else None)
                     for start, end in data.get("breaks", [])
                 ],
+                "remind_at": datetime.fromisoformat(data["remind_at"]) if data.get("remind_at") else None,
             }
         )
 

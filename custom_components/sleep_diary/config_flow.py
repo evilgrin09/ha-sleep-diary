@@ -5,34 +5,64 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import selector
 from homeassistant.util import dt as dt_util, slugify
 import voluptuous as vol
 
+from . import reminders
 from .const import (
     CONF_BIRTH_DATE,
     CONF_CHILD_NAME,
+    CONF_NAP_ALARM,
+    CONF_NAP_LIMIT,
     CONF_NIGHT_END,
+    CONF_NIGHT_LIMIT,
     CONF_NIGHT_START,
+    CONF_NOTIFY,
     CONF_SHOW_PANEL,
     CONF_SUGGESTIONS,
+    DEFAULT_NAP_LIMIT,
     DEFAULT_NIGHT_END,
+    DEFAULT_NIGHT_LIMIT,
     DEFAULT_NIGHT_START,
     DOMAIN,
     NAME,
 )
 
-SCHEMA = vol.Schema(
-    {
-        vol.Required(CONF_CHILD_NAME): selector.TextSelector(),
-        vol.Optional(CONF_BIRTH_DATE): selector.DateSelector(),
-        vol.Required(CONF_NIGHT_START, default=DEFAULT_NIGHT_START): selector.TimeSelector(),
-        vol.Required(CONF_NIGHT_END, default=DEFAULT_NIGHT_END): selector.TimeSelector(),
-        vol.Required(CONF_SUGGESTIONS, default=True): selector.BooleanSelector(),
-        vol.Required(CONF_SHOW_PANEL, default=True): selector.BooleanSelector(),
-    }
-)
+
+def _hours() -> selector.NumberSelector:
+    return selector.NumberSelector(
+        selector.NumberSelectorConfig(
+            min=0, max=24, step=0.5, unit_of_measurement="h", mode=selector.NumberSelectorMode.BOX
+        )
+    )
+
+
+def _schema(hass: HomeAssistant, values: dict[str, Any] | None) -> vol.Schema:
+    """The form; phones that are gone stay selectable as long as they are selected."""
+    targets = reminders.available_targets(hass)
+    targets += [t for t in (values or {}).get(CONF_NOTIFY, []) if t not in targets]
+    return vol.Schema(
+        {
+            vol.Required(CONF_CHILD_NAME): selector.TextSelector(),
+            vol.Optional(CONF_BIRTH_DATE): selector.DateSelector(),
+            vol.Required(CONF_NIGHT_START, default=DEFAULT_NIGHT_START): selector.TimeSelector(),
+            vol.Required(CONF_NIGHT_END, default=DEFAULT_NIGHT_END): selector.TimeSelector(),
+            vol.Required(CONF_SUGGESTIONS, default=True): selector.BooleanSelector(),
+            vol.Optional(CONF_NOTIFY, default=[]): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=targets, multiple=True)
+            ),
+            vol.Required(CONF_NAP_ALARM, default=0): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=0, max=240, step=5, unit_of_measurement="min", mode=selector.NumberSelectorMode.BOX
+                )
+            ),
+            vol.Required(CONF_NAP_LIMIT, default=DEFAULT_NAP_LIMIT): _hours(),
+            vol.Required(CONF_NIGHT_LIMIT, default=DEFAULT_NIGHT_LIMIT): _hours(),
+            vol.Required(CONF_SHOW_PANEL, default=True): selector.BooleanSelector(),
+        }
+    )
 
 
 def _validate(user_input: dict[str, Any]) -> dict[str, str]:
@@ -60,7 +90,9 @@ class SleepDiaryConfigFlow(ConfigFlow, domain=DOMAIN):
             self._abort_if_unique_id_configured()
             return self.async_create_entry(title=f"{NAME} {user_input[CONF_CHILD_NAME]}", data={}, options=user_input)
         return self.async_show_form(
-            step_id="user", data_schema=self.add_suggested_values_to_schema(SCHEMA, user_input), errors=errors
+            step_id="user",
+            data_schema=self.add_suggested_values_to_schema(_schema(self.hass, user_input), user_input),
+            errors=errors,
         )
 
     @staticmethod
@@ -80,5 +112,7 @@ class SleepDiaryOptionsFlow(OptionsFlow):
             return self.async_create_entry(data=user_input)
         values = user_input or dict(self.config_entry.options)
         return self.async_show_form(
-            step_id="init", data_schema=self.add_suggested_values_to_schema(SCHEMA, values), errors=errors
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(_schema(self.hass, values), values),
+            errors=errors,
         )

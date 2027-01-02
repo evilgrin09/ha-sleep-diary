@@ -14,17 +14,24 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from . import logic, suggest
+from . import logic, reminders, suggest
 from .const import (
     CONF_BIRTH_DATE,
     CONF_CHILD_NAME,
+    CONF_NAP_ALARM,
+    CONF_NAP_LIMIT,
     CONF_NIGHT_END,
+    CONF_NIGHT_LIMIT,
     CONF_NIGHT_START,
+    CONF_NOTIFY,
     CONF_SHOW_PANEL,
     CONF_SUGGESTIONS,
+    DEFAULT_NAP_LIMIT,
     DEFAULT_NIGHT_END,
+    DEFAULT_NIGHT_LIMIT,
     DEFAULT_NIGHT_START,
     DOMAIN,
+    KIND_NAP,
     SIGNAL_UPDATED,
     STORAGE_KEY,
     STORAGE_VERSION,
@@ -70,6 +77,12 @@ class SleepDiary:
         birth = entry.options.get(CONF_BIRTH_DATE)
         self.birth = date.fromisoformat(birth) if birth else None
         self.suggestions: bool = entry.options.get(CONF_SUGGESTIONS, True)
+        self.targets: list[str] = entry.options.get(CONF_NOTIFY, [])
+        self.nap_alarm = int(entry.options.get(CONF_NAP_ALARM, 0))
+        self.nap_limit = timedelta(hours=entry.options.get(CONF_NAP_LIMIT, DEFAULT_NAP_LIMIT))
+        self.night_limit = timedelta(hours=entry.options.get(CONF_NIGHT_LIMIT, DEFAULT_NIGHT_LIMIT))
+        # Id of the sleep with a message on the phones
+        self._messaged: str | None = None
         self.entry_id = entry.entry_id
         self.in_panel: bool = entry.options.get(CONF_SHOW_PANEL, True)
         # The id is made of the first name of the child. So the entries are found again if the
@@ -84,6 +97,8 @@ class SleepDiary:
         """Load the entries."""
         data = await self._store.async_load() or {"entries": []}
         self.sleeps = sorted((Sleep.from_dict(item) for item in data["entries"]), key=lambda s: s.start)
+        if (running := self.running) and (running.alarm_done or running.reminders):
+            self._messaged = running.id
         await self._async_load_names()
 
     async def _async_load_names(self) -> None:
@@ -94,6 +109,13 @@ class SleepDiary:
         await self._store.async_save({"entries": [sleep.as_dict() for sleep in self.sleeps]})
         await self._async_load_names()
         self.async_notify()
+        if self._messaged and (self.running is None or self.running.id != self._messaged):
+            self._async_clear_message()
+
+    @callback
+    def _async_clear_message(self) -> None:
+        self._messaged = None
+        self.hass.async_create_task(reminders.async_clear(self))
 
     @callback
     def async_notify(self) -> None:
@@ -150,7 +172,9 @@ class SleepDiary:
             raise SleepError("already_running")
         start = to_minute(when or dt_util.utcnow())
         self._check(start, None)
-        insort(self.sleeps, Sleep(uuid4().hex, start, started_by=user_id), key=lambda s: s.start)
+        sleep = Sleep(uuid4().hex, start, started_by=user_id)
+        self._set_usual_alarm(sleep)
+        insort(self.sleeps, sleep, key=lambda s: s.start)
         await self._async_changed()
 
     async def async_stop(self, user_id: str | None, when: datetime | None = None) -> bool:
@@ -191,6 +215,64 @@ class SleepDiary:
         sleep.edited_by = user_id
         await self._async_changed()
 
+    # -------------------------------------------------------- alarm and messages
+
+    def kind(self, sleep: Sleep, now: datetime) -> str:
+        """Night sleep or nap."""
+        return logic.kind_of(sleep, now, self.night, dt_util.get_default_time_zone())
+
+    def _set_usual_alarm(self, sleep: Sleep) -> None:
+        """The alarm of the settings, for naps only."""
+        now = dt_util.utcnow()
+        if self.nap_alarm and self.targets and self.kind(sleep, now) == KIND_NAP:
+            sleep.alarm = self.nap_alarm
+            sleep.alarm_done = sleep.alarm_at <= now
+
+    async def async_set_alarm(self, value: int | None) -> None:
+        """Send a message so many minutes after falling asleep, None for no alarm."""
+        if (sleep := self.running) is None:
+            raise SleepError("not_running")
+        if value is not None and sleep.start + timedelta(minutes=value) <= dt_util.utcnow():
+            raise SleepError("alarm_in_past")
+        sleep.alarm, sleep.alarm_done = value, False
+        if self._messaged:
+            self._async_clear_message()
+        await self._async_changed()
+
+    async def async_check_messages(self) -> None:
+        """Called every minute: send what is due. Without phones nothing is marked as sent."""
+        now = dt_util.utcnow()
+        if (sleep := self.running) is None or not self.targets or (kind := reminders.due(self, sleep, now)) is None:
+            return
+        # Saved before sending, so a restart in between does not repeat the message.
+        if kind == "alarm":
+            sleep.alarm_done = True
+            sleep.remind_at = max(sleep.remind_at or now, now + reminders.AFTER_ALARM)
+        else:
+            sleep.reminders += 1
+            sleep.remind_at = to_minute(now) + reminders.REPEAT
+        self._messaged = sleep.id
+        await self._async_changed()
+        await reminders.async_send(self, sleep, kind, now)
+
+    async def async_answer(self, user_id: str | None, name: str) -> None:
+        """A button of a message was tapped."""
+        if (sleep := self.running) is None:
+            return
+        now = dt_util.utcnow()
+        if name in ("stop", "got_up"):
+            await self.async_stop(user_id)
+        elif name == "asleep":
+            sleep.reminders, sleep.remind_at = 0, None
+            self._async_clear_message()
+            await self.async_break(user_id, False)
+        elif name == "later":
+            await self.async_set_alarm(logic.minutes(now - sleep.start) + reminders.SNOOZE)
+        elif name == "still":
+            sleep.reminders, sleep.remind_at = 0, to_minute(now) + reminders.REPEAT
+            self._async_clear_message()
+            await self._async_changed()
+
     async def async_add(
         self,
         user_id: str | None,
@@ -207,6 +289,8 @@ class SleepDiary:
         sleep = Sleep(
             uuid4().hex, start, end, kind, note.strip(), True, user_id, user_id if end else None, breaks=checked
         )
+        if end is None:
+            self._set_usual_alarm(sleep)
         insort(self.sleeps, sleep, key=lambda s: s.start)
         await self._async_changed()
         return sleep.id
@@ -225,6 +309,7 @@ class SleepDiary:
         )
         if end != sleep.end:
             sleep.ended_by = user_id if end else None
+            sleep.reminders, sleep.remind_at = 0, None
         sleep.start, sleep.end, sleep.edited_by = start, end, user_id
         sleep.kind = changes.get("kind", sleep.kind)
         sleep.note = changes.get("note", sleep.note).strip()
@@ -248,8 +333,10 @@ class SleepDiary:
             "breaks": [
                 {"start": b.start.isoformat(), "end": b.end.isoformat() if b.end else None} for b in sleep.breaks
             ],
+            "alarm": sleep.alarm_at.isoformat() if sleep.alarm is not None else None,
+            "alarm_done": sleep.alarm_done,
             "kind": sleep.kind,
-            "is_night": logic.kind_of(sleep, now, self.night, dt_util.get_default_time_zone()) == "night",
+            "is_night": self.kind(sleep, now) == "night",
             "note": sleep.note,
             "manual": sleep.manual,
             **{key: self._names.get(getattr(sleep, key) or "", "") for key in ("started_by", "ended_by", "edited_by")},
@@ -274,6 +361,8 @@ class SleepDiary:
             "revision": self.revision,
             "running": self._public(running, now) if running else None,
             "since": since.isoformat() if since else None,
+            "notify": bool(self.targets),
+            "forgotten": running is not None and reminders.is_forgotten(self, running, now),
             "today": logic.day_summary(recent, today, now, self.night, tz),
             "next": suggest.next_sleep(self.sleeps, now, self.night, tz, self.birth) if self.suggestions else None,
             "nap_until": until.isoformat()

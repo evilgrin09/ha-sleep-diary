@@ -74,6 +74,12 @@ async def ws_stop(diary: SleepDiary, msg: dict[str, Any], user_id: str) -> dict[
     return {"saved": await diary.async_stop(user_id, _when(msg))}
 
 
+@_command("alarm", {vol.Required("minutes"): vol.Any(None, vol.All(int, vol.Range(min=1, max=1440)))})
+async def ws_alarm(diary: SleepDiary, msg: dict[str, Any], user_id: str) -> None:
+    """Message after so many minutes of sleep, or none."""
+    await diary.async_set_alarm(msg["minutes"])
+
+
 @_command("break", {vol.Required("awake"): bool})
 async def ws_break(diary: SleepDiary, msg: dict[str, Any], user_id: str) -> None:
     """Shortly awake during the sleep, or asleep again."""
@@ -159,5 +165,5 @@ def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection
 @callback
 def async_register(hass: HomeAssistant) -> None:
     """Register all commands."""
-    for command in (ws_start, ws_stop, ws_break, ws_add, ws_update, ws_delete, ws_days, ws_subscribe):
+    for command in (ws_start, ws_stop, ws_alarm, ws_break, ws_add, ws_update, ws_delete, ws_days, ws_subscribe):
         websocket_api.async_register_command(hass, command)

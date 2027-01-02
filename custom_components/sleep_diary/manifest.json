@@ -1,6 +1,9 @@
 {
   "domain": "sleep_diary",
   "name": "Schlaftagebuch",
+  "categories": [
+    "health_wellbeing"
+  ],
   "codeowners": [
     "@evilgrin09"
   ],
@@ -16,5 +19,5 @@
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/evilgrin09/ha-sleep-diary/issues",
   "requirements": [],
-  "version": "0.4.1"
+  "version": "0.5.0"
 }

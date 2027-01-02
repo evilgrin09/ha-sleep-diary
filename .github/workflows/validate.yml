@@ -28,6 +28,15 @@ jobs:
         with:
           python-version: "3.14"
       - run: pip install -r requirements_test.txt
+      # The test package mocks Bluetooth and needs the version that Home Assistant pins for it.
+      - run: |
+          python - <<'PY' > requirements_core.txt
+          import json, pathlib, homeassistant
+          components = pathlib.Path(homeassistant.__file__).parent / "components"
+          for name in ("bluetooth", "usb", "recorder", "http"):
+              print(*json.loads((components / name / "manifest.json").read_text())["requirements"], sep="\n")
+          PY
+          pip install -r requirements_core.txt
       - run: pytest -q
       - uses: actions/setup-node@v4
         with:

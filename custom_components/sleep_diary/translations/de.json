@@ -9,12 +9,20 @@
           "night_end": "Nacht endet um",
           "show_panel": "In der Seitenleiste anzeigen",
           "birth_date": "Geburtsdatum (optional)",
-          "suggestions": "Nächsten Schlaf empfehlen"
+          "suggestions": "Nächsten Schlaf empfehlen",
+          "notify_targets": "Nachrichten an",
+          "nap_alarm": "Wecker bei jedem Tagschlaf nach",
+          "nap_limit": "Nachfragen bei Tagschlaf nach",
+          "night_limit": "Nachfragen bei Nachtschlaf nach"
         },
         "data_description": {
           "night_start": "Schlaf, der überwiegend in der Nachtzeit liegt, zählt als Nachtschlaf, alles andere als Tagschlaf.",
           "birth_date": "Für Richtwerte nach Alter in den ersten Tagen (bis 13 Monate) und für Hinweise zum Mittagsschlaf bei Kleinkindern.",
-          "suggestions": "Lernt aus den letzten 14 Tagen. Grobe Orientierung, kein medizinischer Rat."
+          "suggestions": "Lernt aus den letzten 14 Tagen. Grobe Orientierung, kein medizinischer Rat.",
+          "notify_targets": "Handys für den Wecker und die Nachfrage, ob ein Stopp vergessen wurde. Ohne Auswahl gibt es keine Nachrichten.",
+          "nap_alarm": "0 = nur, wenn der Wecker im Schlaftagebuch gestellt wird.",
+          "nap_limit": "0 = nie. Danach höchstens dreimal, jeweils nach einer Stunde.",
+          "night_limit": "0 = nie. Gezählt ab dem Einschlafen."
         }
       }
     },
@@ -37,12 +45,20 @@
           "night_end": "Nacht endet um",
           "show_panel": "In der Seitenleiste anzeigen",
           "birth_date": "Geburtsdatum (optional)",
-          "suggestions": "Nächsten Schlaf empfehlen"
+          "suggestions": "Nächsten Schlaf empfehlen",
+          "notify_targets": "Nachrichten an",
+          "nap_alarm": "Wecker bei jedem Tagschlaf nach",
+          "nap_limit": "Nachfragen bei Tagschlaf nach",
+          "night_limit": "Nachfragen bei Nachtschlaf nach"
         },
         "data_description": {
           "night_start": "Schlaf, der überwiegend in der Nachtzeit liegt, zählt als Nachtschlaf, alles andere als Tagschlaf.",
           "birth_date": "Für Richtwerte nach Alter in den ersten Tagen (bis 13 Monate) und für Hinweise zum Mittagsschlaf bei Kleinkindern.",
-          "suggestions": "Lernt aus den letzten 14 Tagen. Grobe Orientierung, kein medizinischer Rat."
+          "suggestions": "Lernt aus den letzten 14 Tagen. Grobe Orientierung, kein medizinischer Rat.",
+          "notify_targets": "Handys für den Wecker und die Nachfrage, ob ein Stopp vergessen wurde. Ohne Auswahl gibt es keine Nachrichten.",
+          "nap_alarm": "0 = nur, wenn der Wecker im Schlaftagebuch gestellt wird.",
+          "nap_limit": "0 = nie. Danach höchstens dreimal, jeweils nach einer Stunde.",
+          "night_limit": "0 = nie. Gezählt ab dem Einschlafen."
         }
       }
     },
@@ -162,6 +178,9 @@
     },
     "break_outside": {
       "message": "Eine Wachphase liegt außerhalb des Schlafs oder überschneidet sich mit einer anderen."
+    },
+    "alarm_in_past": {
+      "message": "Diese Zeit ist schon vorbei."
     }
   },
   "selector": {

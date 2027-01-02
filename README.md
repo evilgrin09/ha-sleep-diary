@@ -17,6 +17,8 @@ Die Bilder zeigen erfundene Beispieldaten.
 - **Start und Stopp** mit einer großen Taste, auf Wunsch rückwirkend („vor 5, 10, 15 oder 30 Min.“). Versehentlich gestoppt? „Schläft doch noch“ setzt den Schlaf fort.
 - **Kurz wach:** Eine Taste hält kurze Wachphasen während eines Schläfchens oder der Nacht fest, ohne den Schlaf zu
   beenden. Wachphasen lassen sich auch nachtragen, ändern und löschen und zählen nicht als Schlafzeit.
+- **Wecker für den Tagschlaf:** Nach der gewählten Zeit, zum Beispiel einer Stunde, kommt eine Nachricht aufs Handy.
+- **Stopp vergessen?** Läuft ein Schlaf ungewöhnlich lange, fragt eine Nachricht nach.
 - **Mehrere Kinder** mit je eigenem Tagebuch, eigenen Nachtzeiten und eigener Empfehlung. Umschalten oben im Panel.
 - **Nachtragen, ändern und löschen** mit Datum, Uhrzeiten, Art und Notiz. Überschneidungen, Zeiten in der
   Zukunft und Einträge über 24 Stunden werden abgelehnt.
@@ -79,6 +81,24 @@ Alles ist eine grobe Orientierung und kein medizinischer Rat. Müdigkeitszeichen
 Schlafproblemen hilft die Kinderarztpraxis, das Tagebuch lässt sich dafür als CSV exportieren.
 
 Keine Empfehlung gibt es, während das Kind schläft, nachts wach ist oder seit über 16 Stunden nichts erfasst wurde.
+
+## Nachrichten aufs Handy
+
+In den Einstellungen des Kindes (**Geräte & Dienste → Schlaftagebuch → Konfigurieren**) unter „Nachrichten an“ ein oder
+mehrere Handys auswählen. Ohne Auswahl werden keine Nachrichten verschickt.
+
+| Nachricht | Wann | Tasten in der Companion App |
+| --- | --- | --- |
+| Wecker | nach der gewählten Zeit ab dem Einschlafen, nur beim Tagschlaf | Gerade aufgewacht · In 15 Min. erinnern |
+| Stopp vergessen? | Tagschlaf nach 3, Nachtschlaf nach 13 Stunden (einstellbar, 0 = nie) | Schläft noch · Gerade aufgewacht · Früher aufgewacht |
+| Aufgestanden? | nach einer Stunde „Kurz wach“ | Ist aufgestanden · Schläft wieder · Früher aufgewacht |
+
+- Der Wecker wird auf der Startseite gestellt, während das Kind schläft. In den Einstellungen lässt er sich auch für jeden
+  Tagschlaf automatisch stellen. Ist das Kind gerade „kurz wach“, wartet er.
+- Nach einem vergessenen Stopp wird höchstens dreimal gefragt, jeweils nach einer Stunde.
+- Sobald jemand antwortet oder den Schlaf beendet, verschwindet die Nachricht auf allen Handys.
+- Die Nachrichten sind als zeitkritisch markiert, damit sie auf dem iPhone auch in einem Fokus ankommen können, wenn
+  das dort erlaubt ist.
 
 ## CSV-Export
 

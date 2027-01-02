@@ -8,8 +8,8 @@
 const DOMAIN = "sleep_diary";
 const LOCALE = "de-DE";
 const PAGE = 14;
-const FORGOTTEN_MINUTES = 14 * 60;
 const AGO = [5, 10, 15, 30];
+const ALARMS = [30, 45, 60, 90, 120];
 const TABS = [
   ["today", "Heute"],
   ["history", "Verlauf"],
@@ -35,6 +35,7 @@ const ERRORS = {
   in_future: () => "Die Zeit liegt in der Zukunft.",
   end_before_start: () => "Das Aufwachen muss nach dem Einschlafen liegen.",
   too_long: () => "Ein Schlaf kann höchstens 24 Stunden dauern.",
+  alarm_in_past: () => "Diese Zeit ist schon vorbei.",
   break_without_end: () => "Bitte das Ende der Wachphase angeben.",
   break_end_before_start: () => "Eine Wachphase endet vor ihrem Beginn.",
   break_outside: () => "Eine Wachphase liegt außerhalb des Schlafs oder überschneidet sich mit einer anderen.",
@@ -128,6 +129,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
 .hero.asleep .toggle { background: #ffd98a; border-color: #ffd98a; color: #2b2410; }
 .hero.asleep .chip { background: transparent; border-color: #7d85bd; color: #fff; }
 .hero .second { background: transparent; border-color: #7d85bd; color: #fff; margin: -4px 0 14px; }
+.hero .alarm { margin: 0 0 16px; }
 .hero .warn { margin-top: 14px; background: #ffd98a; color: #2b2410; border-radius: 10px; padding: 10px 12px; font-size: 14px; }
 .hero .warn button { background: none; border: 0; padding: 6px; font-weight: 600; text-decoration: underline; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -255,6 +257,9 @@ class SleepDiaryPanel extends HTMLElement {
   }
 
   connectedCallback() {
+    // Opened by a message about a certain child
+    const child = new URLSearchParams(window.location.search).get("child");
+    if (child) this._child = child;
     this._timer = setInterval(() => this._tick(), 5000);
     if (this._hass) this._subscribe();
   }
@@ -339,7 +344,8 @@ class SleepDiaryPanel extends HTMLElement {
     this._dialog.addEventListener("change", (ev) => this._formInput(ev.target));
     this._dialog.addEventListener("submit", (ev) => {
       ev.preventDefault();
-      if (this._form?.export) this._export();
+      if (this._form?.alarm) this._saveAlarm();
+      else if (this._form?.export) this._export();
       else this._save();
     });
     this._dialog.addEventListener("keydown", (ev) => ev.key === "Escape" && this._closeForm());
@@ -456,6 +462,32 @@ class SleepDiaryPanel extends HTMLElement {
       : `<div class="next"><b>Abendschlaf gegen ${clock(next.at)} Uhr</b>${line(span(next), hint)}${line(moved, basis)}</div>`;
   }
 
+  /* Alarm of a nap; the message goes to the phones of the settings. */
+  _alarm() {
+    const { running, notify } = this._ov;
+    if (!running || running.is_night || this._break()) return "";
+    const off = this._locked ? "disabled" : "";
+    const chip = (label, minutes) => `<button class="chip" data-action="alarm" data-minutes="${minutes}" ${off}>${label}</button>`;
+    const other = `<button class="chip" data-action="alarmform" ${off}>Uhrzeit …</button>`;
+    let text;
+    let chips;
+    const asleep = Math.floor((Date.now() - new Date(running.start)) / 60000);
+    if (!notify) {
+      text = "Wecker: In den Einstellungen der Integration zuerst ein Handy auswählen.";
+      chips = "";
+    } else if (running.alarm && !running.alarm_done) {
+      text = `<b>Wecker um ${this._local(running.alarm).time} Uhr</b>`;
+      chips = other + chip("Ausschalten", "");
+    } else if (running.alarm) {
+      text = `Wecker hat um ${this._local(running.alarm).time} Uhr erinnert`;
+      chips = chip("In 15 Min. wieder", asleep + 15) + other;
+    } else {
+      text = "Nachricht aufs Handy nach";
+      chips = ALARMS.filter((m) => m > asleep).map((m) => chip(dur(m).replace(":00", ""), m)).join("") + other;
+    }
+    return `<div class="alarm"><div class="small ${running.alarm ? "" : "muted"}">${text}</div><div class="chips">${chips}</div></div>`;
+  }
+
   /* Shortly after waking up: one tap if the child fell asleep again or the tap was a mistake */
   _undo() {
     const last = this._ov.entries[0];
@@ -468,7 +500,7 @@ class SleepDiaryPanel extends HTMLElement {
     const off = this._locked ? "disabled" : "";
     const by = running?.started_by ? ` · gestartet von ${esc(running.started_by)}` : "";
     const pause = this._break();
-    const forgotten = running && running.minutes >= FORGOTTEN_MINUTES;
+    const { forgotten } = this._ov;
     const hero = `<div class="card hero ${running ? "asleep" : ""}">
       ${
         since
@@ -482,7 +514,7 @@ class SleepDiaryPanel extends HTMLElement {
              <button class="btn second" data-action="toggle" ${off}>Ist aufgestanden</button>
              <div class="chips"><button class="chip" data-action="edit" data-id="${esc(running.id)}">Zeiten ändern</button></div>`
           : `<button class="btn primary toggle" data-action="toggle" ${off}>${running ? `${SUN} Aufgewacht` : `${MOON} Schlaf starten`}</button>
-             ${running ? `<button class="btn second" data-action="break" data-awake="1" ${off}>Kurz wach</button>` : ""}
+             ${running ? `<button class="btn second" data-action="break" data-awake="1" ${off}>Kurz wach</button>${this._alarm()}` : ""}
              <div class="small muted">${running ? "Schon früher aufgewacht?" : "Schon früher eingeschlafen?"}</div>
              <div class="chips">${AGO.filter((m) => !running || m < (Date.now() - new Date(running.start)) / 60000)
                .map((m) => `<button class="chip" data-action="toggle" data-ago="${m}" ${off}>vor ${m} Min.</button>`)
@@ -490,7 +522,7 @@ class SleepDiaryPanel extends HTMLElement {
       }
       ${
         forgotten
-          ? `<div class="warn">Läuft schon über ${Math.floor(running.minutes / 60)} Stunden. Stopp vergessen?
+          ? `<div class="warn">Läuft ungewöhnlich lange. Stopp vergessen?
              <button data-action="edit" data-id="${esc(running.id)}">Aufwachzeit eintragen</button></div>`
           : ""
       }</div>`;
@@ -652,6 +684,31 @@ class SleepDiaryPanel extends HTMLElement {
     });
   }
 
+  _on_alarm({ minutes }) {
+    this._tap(() => this._ws("alarm", { minutes: minutes ? Number(minutes) : null }));
+  }
+
+  _on_alarmform() {
+    this._form = { child: this._ov.id, alarm: true, start: this._local(this._ov.running.start).time };
+    this._dialog.innerHTML = `<div class="modal"><form class="sheet" role="dialog" aria-modal="true" aria-label="Wecker" novalidate>
+      <h2>Wecker stellen</h2>
+      <label class="field"><span class="label">Nachricht um</span><input type="time" name="alarm"></label>
+      <div class="error" role="alert"></div>
+      <div class="row buttons"><button type="button" class="btn" data-action="cancel">Abbrechen</button><button class="btn primary save">Stellen</button></div>
+    </form></div>`;
+  }
+
+  _saveAlarm() {
+    const value = this._field("alarm").value.slice(0, 5);
+    if (!value) {
+      this._dialog.querySelector(".error").textContent = "Bitte eine Uhrzeit angeben.";
+      return;
+    }
+    const clock = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+    const minutes = (clock(value) - clock(this._form.start) + 1440) % 1440;
+    this._submit(() => this._ws("alarm", { minutes: minutes || 1440 }));
+  }
+
   _on_break({ awake }) {
     this._tap(() => this._ws("break", { awake: Boolean(awake) }));
   }
@@ -804,7 +861,7 @@ class SleepDiaryPanel extends HTMLElement {
   }
 
   _formInput(target) {
-    if (!this._form || this._form.export) return;
+    if (!this._form || this._form.export || this._form.alarm) return;
     if (target.name === "open") this._field("end").disabled = target.checked;
     if (target.name === "date") this._form.dateTouched = true;
     if (target.name === "start" && !this._form.dateTouched && target.value) {
@@ -904,4 +961,5 @@ class SleepDiaryPanel extends HTMLElement {
   }
 }
 
-customElements.define("sleep-diary-panel", SleepDiaryPanel);
+// After an update, a page that stayed open still has the previous version until it is reloaded.
+if (!customElements.get("sleep-diary-panel")) customElements.define("sleep-diary-panel", SleepDiaryPanel);
